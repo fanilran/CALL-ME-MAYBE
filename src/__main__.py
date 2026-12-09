@@ -2,16 +2,27 @@
 
 import argparse
 import sys
+import numpy as np
 from llm_sdk import Small_LLM_Model
 from .parse import InputError, pars_function, pars_prompt
 
+MAX_TOKENS = 20
+
+
+def generate(model: Small_LLM_Model, prompt: str) -> str:
+    input_ids = model.encode(prompt)[0].tolist()
+    nb_tokens_prompt = len(input_ids)
+
+    for _ in range(MAX_TOKENS):
+        logits = model.get_logits_from_input_ids(input_ids)
+        # next_token_id = max(range(len(logits)), key=lambda i: logits[i])
+        next_token_id = np.argmax(logits)
+        input_ids.append(next_token_id)
+
+    return model.decode(input_ids[nb_tokens_prompt:])
+
 
 def main() -> int:
-    """Run the program.
-
-    Returns:
-        0 on success, 1 if an input file is invalid.
-    """
     parser = argparse.ArgumentParser()
     parser.add_argument("--functions_definition",
                         default="data/input/functions_definition.json")
@@ -26,17 +37,14 @@ def main() -> int:
     except InputError as e:
         print(f"Error: {e}", file=sys.stderr)
         return 1
-    ids = model.encode(prompts[0].prompt)
-    input_ids = ids[0].tolist()
-    log = model.get_logits_from_input_ids(input_ids)
-    print(len(log))
-    # print("Functions:")
-    # for function in functions:
-    #     print(f"{function} functions")
+    print(
+        f"{len(functions)} fonctions chargées, "
+        f"{len(prompts)} prompts chargés\n"
+    )
 
-    # print("\nPrompts:")
-    # for prompt in prompts:
-    #     print(f"{prompt} prompts loaded")
+    # for p in prompts:
+    #     result = generate(model, p.prompt)
+    #     print(f"Prompt : {p.prompt} {result}\n")
 
     return 0
 
