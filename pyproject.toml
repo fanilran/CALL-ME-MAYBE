@@ -6,19 +6,15 @@ readme = "README.md"
 authors = [
     { name = "fanilran", email = "fanilran@student.42antananarivo.mg" }
 ]
-requires-python = ">=3.13"
+requires-python = ">=3.10"
 dependencies = [
     "llm-sdk",
-    "numpy>=2.5.5",
+    "numpy>=2.2.6",
     "pydantic>=2.14.4",
 ]
 
-[project.scripts]
-call-me-maybe = "call_me_maybe:main"
-
-[build-system]
-requires = ["uv_build>=0.13.12,<0.14.0"]
-build-backend = "uv_build"
+[tool.uv]
+package = false
 
 [tool.uv.workspace]
 members = [
@@ -27,3 +23,10 @@ members = [
 
 [tool.uv.sources]
 llm-sdk = { workspace = true }
+
+[dependency-groups]
+dev = [
+    "flake8>=7.4.1",
+    "mypy>=2.4.1",
+    "pytest>=9.2.0",
+]

@@ -13,7 +13,7 @@ def read_file(path: Path) -> Any:
     try:
         with open(path, "r", encoding="utf-8") as f:
             return json.load(f)
-    except FileNotFoundError as e:
+    except FileNotFoundError:
         raise InputError(f"File not found: {path}") from None
     except json.JSONDecodeError as e:
         raise InputError(

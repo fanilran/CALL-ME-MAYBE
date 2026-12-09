@@ -14,5 +14,3 @@ class FunctionDefinition(BaseModel):
     description: str
     parameters: dict[str, Type]
     returns: Type
-
-

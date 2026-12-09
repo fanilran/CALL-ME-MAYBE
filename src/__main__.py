@@ -2,37 +2,8 @@
 
 import argparse
 import sys
-from pathlib import Path
-
+from llm_sdk import Small_LLM_Model
 from .parse import InputError, pars_function, pars_prompt
-
-
-def parse_args() -> argparse.Namespace:
-    """Parse the command line arguments.
-
-    Returns:
-        The parsed arguments with default paths from the subject.
-    """
-    parser = argparse.ArgumentParser()
-    parser.add_argument(
-        "--functions_definition",
-        type=Path,
-        default=Path("data/input/functions_definition.json"),
-        help="path of the functions definition file",
-    )
-    parser.add_argument(
-        "--input",
-        type=Path,
-        default=Path("data/input/function_calling_tests.json"),
-        help="path of the prompts file",
-    )
-    parser.add_argument(
-        "--output",
-        type=Path,
-        default=Path("data/output/function_calling_results.json"),
-        help="path of the output file",
-    )
-    return parser.parse_args()
 
 
 def main() -> int:
@@ -41,20 +12,32 @@ def main() -> int:
     Returns:
         0 on success, 1 if an input file is invalid.
     """
-    args = parse_args()
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--functions_definition",
+                        default="data/input/functions_definition.json")
+    parser.add_argument("--input",
+                        default="data/input/function_calling_tests.json")
+    args = parser.parse_args()
+
+    model = Small_LLM_Model()
     try:
         functions = pars_function(args.functions_definition)
         prompts = pars_prompt(args.input)
     except InputError as e:
         print(f"Error: {e}", file=sys.stderr)
         return 1
-    print(" Functions:")
-    for i in functions:
-        print(f"{i} functions")
-    print("\n Prompts:")
-    for i in prompts:
-        print(f"{i} prompts loaded")
-    # Next step: constrained decoding for each prompt.
+    ids = model.encode(prompts[0].prompt)
+    input_ids = ids[0].tolist()
+    log = model.get_logits_from_input_ids(input_ids)
+    print(len(log))
+    # print("Functions:")
+    # for function in functions:
+    #     print(f"{function} functions")
+
+    # print("\nPrompts:")
+    # for prompt in prompts:
+    #     print(f"{prompt} prompts loaded")
+
     return 0
 
 
