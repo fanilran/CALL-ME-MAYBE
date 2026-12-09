@@ -13,7 +13,7 @@ def parse_args() -> argparse.Namespace:
     Returns:
         The parsed arguments with default paths from the subject.
     """
-    parser = argparse.ArgumentParser(prog="python -m src")
+    parser = argparse.ArgumentParser()
     parser.add_argument(
         "--functions_definition",
         type=Path,
@@ -48,8 +48,12 @@ def main() -> int:
     except InputError as e:
         print(f"Error: {e}", file=sys.stderr)
         return 1
-
-    print(f"{len(functions)} functions, {len(prompts)} prompts loaded")
+    print(" Functions:")
+    for i in functions:
+        print(f"{i} functions")
+    print("\n Prompts:")
+    for i in prompts:
+        print(f"{i} prompts loaded")
     # Next step: constrained decoding for each prompt.
     return 0
 

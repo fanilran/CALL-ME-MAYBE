@@ -1,4 +1,4 @@
-MAIN = src.call_me_maybe.__main__   
+MAIN = src.__main__   
 
 install:
 	uv sync
