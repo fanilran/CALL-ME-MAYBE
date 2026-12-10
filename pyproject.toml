@@ -20,6 +20,3 @@ members = [
 
 [tool.uv.sources]
 llm-sdk = { workspace = true }
-
-[tool.uv]
-package = false

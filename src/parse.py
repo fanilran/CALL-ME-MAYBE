@@ -2,7 +2,7 @@ import json
 from typing import Any
 from pathlib import Path
 from pydantic import TypeAdapter, ValidationError
-from .model import FunctionDefinition, Prompt
+from .model import FunctionDef, Prompt
 
 
 class InputError(Exception):
@@ -19,17 +19,19 @@ def read_file(path: Path) -> Any:
         raise InputError(
             f"Invalid JSON in {path}: {e.msg} (line {e.lineno})"
         ) from None
+    except OSError as e:
+        raise InputError(f"Cannot read {path}: {e.strerror}") from None
 
 
-def pars_function(path: Path) -> list[FunctionDefinition]:
+def parse_functions(path: Path) -> list[FunctionDef]:
     data = read_file(path)
     try:
-        return TypeAdapter(list[FunctionDefinition]).validate_python(data)
+        return TypeAdapter(list[FunctionDef]).validate_python(data)
     except ValidationError as e:
         raise InputError(f"Invalid structure in {path}:\n{e}") from None
 
 
-def pars_prompt(path: Path) -> list[Prompt]:
+def parse_prompts(path: Path) -> list[Prompt]:
     data = read_file(path)
     try:
         return TypeAdapter(list[Prompt]).validate_python(data)

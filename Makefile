@@ -1,20 +1,19 @@
-
-export UV_CACHE_DIR := $(HOME)/goinfre/uv_cache
-export UV_PROJECT_ENVIRONMENT := $(HOME)/goinfre/call-me-maybe-venv
-export HF_HOME := $(HOME)/goinfre/huggingface
-export UV_LINK_MODE := copy
-
 install:
+	@printf "Install all dependencies\n"
 	@uv sync
 
-run:
+run: install
 	@PYTHONDONTWRITEBYTECODE=1 uv run python -m src
 
 debug:
 	@PYTHONDONTWRITEBYTECODE=1 uv run python -m pdb -m src
 
+add-llm_sdk:
+	uv add ./llm_sdk
+
 clean:
-	find . -type d \( -name "__pycache__" -o -name ".mypy_cache" \) -prune -exec rm -rf {} +
+	@printf "Remove: __pycache__, .mypy_cache ...\n"
+	@find . -type d \( -name "__pycache__" -o -name ".mypy_cache" \) -prune -exec rm -rf {} +
 
 lint:
 	@uv run flake8 . --exclude=.venv,llm_sdk,__pycache__

@@ -1,16 +1,23 @@
-from pydantic import BaseModel
+from typing import Any, Literal
+from pydantic import BaseModel, ConfigDict, Field
 
 
-class Type(BaseModel):
+class TypeSpec(BaseModel):
     type: str
 
 
-class Prompt(BaseModel):
-    prompt: str
-
-
-class FunctionDefinition(BaseModel):
-    name: str
+class FunctionDef(BaseModel):
+    name: str = Field(min_length=1)
     description: str
-    parameters: dict[str, Type]
-    returns: Type
+    parameters: dict[str, TypeSpec]
+    returns: TypeSpec
+
+
+class Prompt(BaseModel):
+    prompt: str = Field(min_length=1)
+
+
+class FunctionCall(BaseModel):
+    prompt: str
+    name: str
+    parameters: dict[str, Any]
