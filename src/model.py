@@ -1,5 +1,4 @@
-from typing import Any, Literal
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, Field
 
 
 class TypeSpec(BaseModel):
@@ -15,9 +14,3 @@ class FunctionDef(BaseModel):
 
 class Prompt(BaseModel):
     prompt: str = Field(min_length=1)
-
-
-class FunctionCall(BaseModel):
-    prompt: str
-    name: str
-    parameters: dict[str, Any]
