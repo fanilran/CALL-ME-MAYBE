@@ -1,3 +1,4 @@
+from typing import Any
 from pydantic import BaseModel, Field
 
 
@@ -14,3 +15,9 @@ class FunctionDef(BaseModel):
 
 class Prompt(BaseModel):
     prompt: str = Field(min_length=1)
+
+
+class FunctionCall(BaseModel):
+    prompt: str
+    name: str
+    parameters: dict[str, Any]
