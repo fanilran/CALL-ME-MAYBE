@@ -13,4 +13,7 @@ def build_prompt(
         prompt.append(
             f" - Name: {f.name}, description: {f.description}"
         )
-    prompt.extend(f" - Request: {user_prompt}")
+    prompt.extend(
+        ["", f'User request: {user_prompt}', 'Answer: {"name": "']
+    )
+    return "\n".join(prompt)

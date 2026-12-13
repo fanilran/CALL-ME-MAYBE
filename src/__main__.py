@@ -3,6 +3,9 @@ import numpy as np
 import argparse
 from llm_sdk import Small_LLM_Model
 from .parse import InputError, parse_functions, parse_prompts
+from .prompt import build_prompt
+from .choose import token_id_to_text
+
 
 def main() -> int:
     parser = argparse.ArgumentParser()
@@ -18,11 +21,18 @@ def main() -> int:
         functions = parse_functions(args.functions_definition)
         user_prompts = parse_prompts(args.input)
         model = Small_LLM_Model()
+        vocab_path = model.get_path_to_vocab_file()
+        table = token_id_to_text(vocab_path)
 
+        for p in user_prompts:
+            prompt = build_prompt(functions, p.prompt)
+            input_ids = model.encode(prompt)[0].tolist()
+            logits = model.get_logits_from_input_ids(input_ids)
+
+        
 
 
         
-        # string = "What is the sum of two and three?"
         # tokens = model.encode(string)[0].tolist()
         # for _ in range(10):
         #     test = model.get_logits_from_input_ids(tokens)
