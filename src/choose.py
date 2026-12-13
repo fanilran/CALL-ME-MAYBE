@@ -3,9 +3,10 @@ from .model import FunctionDef
 
 
 def choose_function(
-        llm: Small_LLM_Model,
+        model: Small_LLM_Model,
         functions: list[FunctionDef],
         User_prompt: str,
         table: dict[int, str]
     ):
-    pass
+    name_fn = [f.name for f in functions]
+    ids = model.encode()
