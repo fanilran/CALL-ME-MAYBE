@@ -25,8 +25,11 @@ def main() -> int:
         vocab_path = model.get_path_to_vocab_file()
         table = token_id_to_text(vocab_path)
 
-        for p in user_prompts:
+        
+        for i, p in enumerate(user_prompts, 1):
+            print(f"Number: {i}")
             choose_function(model, functions, p.prompt, table)
+            print()
 
         
 
