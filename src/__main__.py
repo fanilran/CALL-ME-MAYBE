@@ -26,10 +26,9 @@ def main() -> int:
         table = token_id_to_text(vocab_path)
 
         
-        for i, p in enumerate(user_prompts, 1):
-            print(f"Number: {i}")
-            choose_function(model, functions, p.prompt, table)
-            print()
+        for p in user_prompts:
+            name = choose_function(model, functions, p.prompt, table)
+            print(f"Prompt: {p.prompt!r} ==> {name}")
 
         
 

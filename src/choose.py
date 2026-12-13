@@ -31,3 +31,6 @@ def choose_function(
                     break
         best = int(np.argmax(logits + mask))
         ids.append(best)
+        generate += table[best]
+
+    return generate
