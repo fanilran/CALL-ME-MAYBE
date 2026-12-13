@@ -1,4 +1,5 @@
 import sys
+import numpy as np
 import argparse
 from llm_sdk import Small_LLM_Model
 from .parse import InputError, parse_functions, parse_prompts
@@ -18,6 +19,20 @@ def main() -> int:
         user_prompts = parse_prompts(args.input)
         model = Small_LLM_Model()
 
+
+
+        
+        # string = "What is the sum of two and three?"
+        # tokens = model.encode(string)[0].tolist()
+        # for _ in range(10):
+        #     test = model.get_logits_from_input_ids(tokens)
+        #     res = np.argmax(test)
+        #     tokens.append(res)
+        # print(f"==> {model.decode(tokens)}")
+
+        # # for p in user_prompts:
+        # #     prompt = model.encode(p.prompt)
+        # #     print(prompt[0].tolist())
 
     except InputError as e:
         print(f"Error: {e}", file=sys.stderr)
