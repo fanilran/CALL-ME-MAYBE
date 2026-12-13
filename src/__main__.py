@@ -2,9 +2,10 @@ import sys
 import numpy as np
 import argparse
 from llm_sdk import Small_LLM_Model
-from .parse import InputError, parse_functions, parse_prompts
 from .prompt import build_prompt
-from .choose import token_id_to_text
+from .token import token_id_to_text
+from .choose import choose_function
+from .parse import parse_functions, parse_prompts, InputError
 
 
 def main() -> int:
@@ -25,9 +26,7 @@ def main() -> int:
         table = token_id_to_text(vocab_path)
 
         for p in user_prompts:
-            prompt = build_prompt(functions, p.prompt)
-            input_ids = model.encode(prompt)[0].tolist()
-            logits = model.get_logits_from_input_ids(input_ids)
+            choose_function(model, functions, p.prompt, table)
 
         
 
