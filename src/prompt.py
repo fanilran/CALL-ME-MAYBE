@@ -1,7 +1,7 @@
 from .model import FunctionDef
 
 
-def build_prompt(
+def build_function_prompt(
         functions: list[FunctionDef],
         user_prompt: str
 ) -> str:
