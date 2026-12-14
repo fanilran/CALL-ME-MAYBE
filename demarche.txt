@@ -1,0 +1,286 @@
+DEMARCHE GENERALE — PROJET CALL ME MAYBE (42)
+
+OBJECTIF DU PROJET
+
+Créer un outil de function calling qui transforme une demande en langage
+naturel en un appel de fonction structuré.
+
+Exemple : Demande : What is the sum of 40 and 2?
+
+Résultat attendu : { “prompt”: “What is the sum of 40 and 2?”, “name”:
+“fn_add_numbers”, “parameters”: { “a”: 40, “b”: 2 } }
+
+Le programme ne doit pas calculer 42. Il doit choisir la fonction
+adaptée et extraire ses paramètres. Le Constrained Decoding doit
+garantir que le résultat généré est un JSON valide et conforme au
+schéma.
+
+1. LIRE LES FICHIERS D’ENTREE
+
+Le programme reçoit notamment :
+
+-   functions_definition.json : définitions des fonctions disponibles
+    (nom, description, paramètres et types).
+-   function_calling_tests.json : liste des demandes en langage naturel.
+
+Algorithme : LIRE les arguments de la ligne de commande CHARGER le
+fichier des définitions de fonctions CHARGER le fichier des prompts de
+test SI un fichier est absent ou illisible : afficher un message
+d’erreur clair arrêter proprement le programme SINON : continuer
+
+2. PARSER ET VALIDER LES DONNEES
+
+Transformer les données JSON en objets Python utilisables.
+
+Pour chaque fonction, récupérer : - son nom ; - sa description ; - les
+paramètres attendus ; - le type de chaque paramètre ; - le type de
+retour, s’il est défini.
+
+Pour chaque test, récupérer le prompt de l’utilisateur.
+
+Utiliser Pydantic pour valider les données et gérer proprement les
+entrées incorrectes.
+
+3. CONSTRUIRE LE PROMPT
+
+Construire un prompt qui explique au modèle : - son rôle : assistant de
+function calling ; - les fonctions disponibles ; - la description de
+chaque fonction ; - les paramètres et leurs types ; - la demande de
+l’utilisateur ; - le format de réponse attendu.
+
+Exemple simplifié :
+
+    You are a function calling assistant.
+
+    Available functions:
+    - fn_add_numbers:
+      Add two numbers together.
+      Parameters:
+        a: number
+        b: number
+
+    User request:
+    What is the sum of 40 and 2?
+
+    Response:
+
+Le prompt guide le modèle, mais ne garantit pas à lui seul un JSON
+valide. Cette garantie doit venir du Constrained Decoding.
+
+4. TOKENISER LE PROMPT
+
+Utiliser le SDK fourni :
+
+    prompt_ids = model.encode(prompt)
+
+Le texte est transformé en une suite de Token IDs que le modèle peut
+traiter. Les tokens ne correspondent pas nécessairement à des mots
+complets : un mot peut être séparé en plusieurs tokens, et les espaces
+ou la ponctuation peuvent être intégrés aux tokens.
+
+5. PREPARER LE VOCABULAIRE ET LES CONTRAINTES
+
+Charger le vocabulaire à l’aide de la méthode publique du SDK :
+
+    model.get_path_to_vocab_file()
+
+Construire une correspondance entre les Token IDs et leurs
+représentations textuelles.
+
+Préparer également les informations nécessaires pour vérifier la
+structure JSON et le schéma de la fonction choisie : - les noms de
+fonctions autorisés ; - les paramètres de chaque fonction ; - les types
+attendus ; - la structure JSON attendue.
+
+Attention : un token peut représenter plusieurs caractères ou une partie
+d’une valeur. Il ne suffit donc pas de vérifier uniquement le prochain
+caractère. Il faut vérifier que l’ajout du token laisse la possibilité
+de terminer un JSON valide conforme au schéma.
+
+6. GENERER LES TOKENS AVEC LE CONSTRAINED DECODING
+
+La génération se fait token par token.
+
+Algorithme général :
+
+    FONCTION generate(prompt_ids):
+
+        generated_ids = []
+
+        TANT QUE le JSON n'est pas complet :
+
+            current_ids = prompt_ids + generated_ids
+
+            logits = model.get_logits_from_input_ids(current_ids)
+
+            allowed_tokens = déterminer_les_tokens_autorisés(
+                generated_ids,
+                vocabulaire,
+                schéma
+            )
+
+            POUR chaque token du vocabulaire :
+                SI le token n'est pas autorisé :
+                    mettre son logit à -inf
+
+            next_token = ARGMAX(logits)
+
+            ajouter next_token à generated_ids
+
+        RETOURNER generated_ids
+
+Explication : - Les logits sont les scores produits par le modèle pour
+les prochains tokens. - Les contraintes déterminent quels tokens sont
+autorisés à cette étape. - Les logits des tokens interdits sont mis à
+-inf. - ARGMAX choisit le token ayant le meilleur score parmi les tokens
+autorisés. - Le token choisi est ajouté à la séquence, puis la boucle
+recommence.
+
+Le choix de la fonction doit venir du LLM. Il ne faut pas remplacer
+cette décision par des heuristiques basées sur des mots-clés du prompt.
+
+7. SUIVRE LA STRUCTURE JSON ET LE SCHEMA
+
+Le système de contraintes doit suivre la progression de la génération.
+
+Exemple de structure :
+
+    {
+        "name": "fn_add_numbers",
+        "parameters": {
+            "a": 40,
+            "b": 2
+        }
+    }
+
+États possibles pour organiser le raisonnement : - START : début de
+l’objet JSON ; - NAME_KEY : génération de la clé “name” ; -
+FUNCTION_NAME : choix parmi les noms de fonctions disponibles ; -
+PARAMETERS_KEY : génération de la clé “parameters” ; - PARAMETER_KEY :
+choix d’un paramètre attendu pour la fonction choisie ; -
+PARAMETER_VALUE : génération d’une valeur du type attendu ; - END_OBJECT
+: fermeture correcte des objets JSON.
+
+À chaque étape, les tokens autorisés dépendent du contenu déjà généré et
+du schéma.
+
+Cas à prendre en compte : - chaînes de caractères, guillemets et
+caractères échappés ; - nombres entiers et décimaux ; - valeurs
+booléennes ; - paramètres obligatoires ; - types et structures
+imbriquées si le schéma les prévoit ; - ponctuation et fermeture des
+objets JSON.
+
+Le Constrained Decoding doit préserver à la fois la validité syntaxique
+du JSON et la conformité au schéma.
+
+8. DECODER LE RESULTAT
+
+Quand la génération est terminée, convertir les Token IDs en texte avec
+la méthode publique du SDK :
+
+    result = model.decode(generated_ids)
+
+Le texte obtenu doit ensuite être analysé comme du JSON :
+
+    data = json.loads(result)
+
+Si le décodage ou l’analyse JSON échoue, gérer l’erreur proprement.
+
+9. VALIDER LE RESULTAT FINAL
+
+Vérifier notamment : - que le JSON est analysable ; - que les clés
+correspondent au format de sortie demandé ; - que le nom de fonction
+existe dans les définitions ; - que les paramètres correspondent à la
+fonction sélectionnée ; - que les paramètres requis sont présents ; -
+que les valeurs ont les types attendus ; - qu’aucun texte supplémentaire
+ne pollue le résultat.
+
+Construire ensuite l’objet de sortie avec : - prompt : le prompt
+original ; - name : le nom de la fonction choisie ; - parameters : les
+arguments extraits.
+
+10. SAUVEGARDER LES RESULTATS
+
+Traiter chaque prompt du fichier d’entrée et ajouter son résultat à une
+liste.
+
+Écrire ensuite la liste dans le fichier de sortie demandé, par exemple :
+
+    data/output/function_calling_results.json
+
+Vérifier que le fichier est bien créé et que son contenu est un JSON
+valide.
+
+11. TESTER ET MESURER LA FIABILITE
+
+Tester le programme avec : - des chaînes vides ; - des nombres très
+grands ; - des caractères spéciaux ; - des types incorrects ; - des
+prompts ambigus ; - des fonctions avec plusieurs paramètres ; - des
+chaînes contenant des guillemets ou des caractères échappés.
+
+Objectifs indiqués dans le sujet : - au moins 90 % de précision pour le
+choix de fonction et l’extraction des arguments ; - 100 % de sorties
+JSON valides et conformes au schéma ; - traiter tous les prompts en
+moins de 5 minutes sur une machine standard ; - gérer proprement les
+erreurs et les cas limites.
+
+12. ORGANISATION POSSIBLE DU CODE
+
+main.py : point d’entrée, arguments et orchestration parse.py : lecture
+et parsing des fichiers JSON models.py : modèles et validation Pydantic
+prompt.py : construction des prompts tokenizer.py : lecture et gestion
+du vocabulaire constraints.py : détermination des tokens autorisés
+decoder.py : boucle de génération et Constrained Decoding validation.py
+: validation du JSON et des paramètres output.py : écriture du fichier
+de sortie
+
+Cette organisation est une proposition : certains modules peuvent être
+regroupés selon la structure réelle du projet.
+
+13. ORDRE CONSEILLE POUR LE DEVELOPPEMENT
+
+[ ] 1. Terminer la lecture, le parsing et la validation des fichiers. [
+] 2. Terminer la construction du prompt. [ ] 3. Initialiser le modèle et
+tester encode(). [ ] 4. Réaliser une génération gloutonne sans
+contrainte. [ ] 5. Charger et comprendre le vocabulaire. [ ] 6. Définir
+les règles et états du Constrained Decoding. [ ] 7. Implémenter la
+génération avec contraintes. [ ] 8. Décoder et valider le JSON obtenu. [
+] 9. Écrire le fichier de sortie. [ ] 10. Tester les cas limites,
+mesurer les performances et rédiger le README.
+
+CONTRAINTES IMPORTANTES DU SUJET
+
+-   Utiliser le modèle Qwen/Qwen3-0.6B par défaut.
+-   Toutes les classes doivent utiliser Pydantic pour la validation.
+-   Ne pas modifier le package llm_sdk.
+-   Ne pas utiliser les méthodes ou attributs privés du llm_sdk.
+-   Respecter les bibliothèques autorisées et les interdictions du
+    sujet.
+-   Le choix de la fonction doit être effectué par le LLM, et non par
+    des heuristiques.
+-   Toutes les erreurs doivent être gérées proprement.
+-   Le README.md doit expliquer le projet, son exécution, l’algorithme
+    de Constrained Decoding, les choix techniques, les performances, les
+    difficultés, les tests et des exemples d’utilisation.
+
+IDEE ESSENTIELLE A RETENIR
+
+Le projet repose sur trois grandes parties :
+
+1.  COMPRENDRE LE LLM : prompt -> tokenisation -> Token IDs -> logits ->
+    sélection du token.
+
+2.  COMPRENDRE LE VOCABULAIRE ET LES CONTRAINTES : associer les Token
+    IDs à leur texte et déterminer quels tokens peuvent être ajoutés
+    sans rendre impossible un JSON valide conforme au schéma.
+
+3.  IMPLEMENTER LE CONSTRAINED DECODING : combiner les scores du modèle
+    avec les contraintes, puis générer le résultat token par token.
+
+CONSEIL
+
+Ne pas commencer directement par le Constrained Decoding. Terminer
+d’abord le parsing et la construction du prompt, comprendre la
+génération gloutonne sans contrainte, puis ajouter progressivement les
+contraintes. Cela permet de comprendre chaque étape et de localiser plus
+facilement les erreurs.
