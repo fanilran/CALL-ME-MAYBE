@@ -4,12 +4,13 @@ from .model import FunctionDef
 from .parse import InputError
 from .prompt import build_prompt
 
+
 def choose_function(
         model: Small_LLM_Model,
         functions: list[FunctionDef],
         user_prompt: str,
         table: dict[int, str]
-    ) -> str:
+) -> str:
 
     function_names = [f.name for f in functions]
     prompt = build_prompt(functions, user_prompt)
@@ -44,4 +45,3 @@ def choose_function(
         generated += table[best_token]
 
     return generated
-

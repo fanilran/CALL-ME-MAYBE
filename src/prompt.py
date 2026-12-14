@@ -4,7 +4,7 @@ from .model import FunctionDef
 def build_prompt(
         functions: list[FunctionDef],
         user_prompt: str
-    ) -> str:
+) -> str:
     prompt = [
         "You select the right function for a user request.",
         "Available functions:"
