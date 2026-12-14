@@ -1,45 +1,49 @@
+
 from .model import FunctionDef
 
 
-def build_function_prompt(
+def build_prompt_funct(
         functions: list[FunctionDef],
         user_prompt: str
 ) -> str:
+
     prompt = [
-        "You select the right function for a user request.",
-        "Available functions:"
+        "Pick the one function that matches the user's intent.",
+        "Answer with its exact name only.",
+        "",
+        "Functions:"
     ]
     for f in functions:
-        prompt.append(
-            f" - Name: {f.name}, description: {f.description}"
-        )
-    prompt.extend(
-        ["", f'User request: {user_prompt}']
-    )
+        prompt.extend([
+            f"Name: {f.name}",
+            f"Description: {f.description}",
+            ""
+        ])
+
+    prompt.extend([
+        f"User request: {user_prompt}",
+        "",
+        "Selected function:"
+    ])
+
     return "\n".join(prompt)
 
 
-def build_arguments_prompt(
-    function: FunctionDef,
-    user_prompt: str
+def build_prompt_param(
+        functions: FunctionDef,
+        user_prompt: str
 ) -> str:
-
     prompt = [
-        "You extract arguments for a function.",
-        "",
-        f"Function: {function.name}",
-        f"Description: {function.description}",
-        "Required parameters:"
+        "Extract the arguments from the request as JSON.",
     ]
-
-    for name, spec in function.parameters.items():
-        prompt.append(f"- {name}: {spec.type}")
-
-    prompt.extend([
-        "",
-        f"User request: {user_prompt}",
-        "",
-        "Return only the arguments in JSON format."
-    ])
+    prompt.extend(
+        [
+            f"Function: {functions.name}",
+            f"Description: {functions.parameters}",
+            "",
+            f"Request: {user_prompt}",
+            "Argument: {"
+        ]
+    )
 
     return "\n".join(prompt)

@@ -2,7 +2,7 @@ import sys
 import argparse
 from llm_sdk import Small_LLM_Model
 from .token import token_id_to_text
-from .pipeline import choose_function, generate_argument
+from .pipeline import choose_function
 from .parse import parse_functions, parse_prompts, InputError
 
 
@@ -25,19 +25,9 @@ def main() -> int:
 
         for p in user_prompts:
             function_name = choose_function(model, functions, p.prompt, table)
-            selected_function = next(
-                (f for f in functions if f.name == function_name),
-                None
-            )
-
-            if selected_function is None:
-                raise InputError(f"Function not found: {function_name}")
-            parameters = generate_argument(
-                model, selected_function, p.prompt, table
-            )
             print(f"Prompt: {p.prompt!r}")
             print(f"Function: {function_name}")
-            print(f"Parameters: {parameters}")
+            print()
 
     except InputError as e:
         print(f"Error: {e}", file=sys.stderr)
