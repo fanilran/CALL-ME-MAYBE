@@ -1,86 +1,46 @@
 [
     {
         "prompt": "What is the sum of 2 and 3?",
-        "name": "fn_add_numbers",
-        "parameters": {
-            "a": 2,
-            "b": 3
-        }
+        "function": "fn_add_numbers"
     },
     {
         "prompt": "What is the sum of 265 and 345?",
-        "name": "fn_add_numbers",
-        "parameters": {
-            "a": 265,
-            "b": 345
-        }
+        "function": "fn_add_numbers"
     },
     {
         "prompt": "Greet shrek",
-        "name": "fn_add_numbers",
-        "parameters": {
-            "a": 1,
-            "b": 1
-        }
+        "function": "fn_greet"
     },
     {
         "prompt": "Greet john",
-        "name": "fn_substitute_string_with_regex",
-        "parameters": {
-            "source_string": "Greet",
-            "regex": "Greet",
-            "replacement": ""
-        }
+        "function": "fn_greet"
     },
     {
         "prompt": "Reverse the string 'hello'",
-        "name": "fn_reverse_string",
-        "parameters": {
-            "s": "hello"
-        }
+        "function": "fn_reverse_string"
     },
     {
         "prompt": "Reverse the string 'world'",
-        "name": "fn_reverse_string",
-        "parameters": {
-            "s": "world"
-        }
+        "function": "fn_reverse_string"
     },
     {
         "prompt": "What is the square root of 16?",
-        "name": "fn_get_square_root",
-        "parameters": {
-            "a": 16
-        }
+        "function": "fn_get_square_root"
     },
     {
         "prompt": "Calculate the square root of 144",
-        "name": "fn_get_square_root",
-        "parameters": {
-            "a": 144
-        }
+        "function": "fn_get_square_root"
     },
     {
         "prompt": "Replace all numbers in \"Hello 34 I'm 233 years old\" with NUMBERS",
-        "name": "fn_reverse_string",
-        "parameters": {
-            "s": "Hello 34 I'm 233 years old"
-        }
+        "function": "fn_substitute_string_with_regex"
     },
     {
         "prompt": "Replace all vowels in 'Programming is fun' with asterisks",
-        "name": "fn_get_square_root",
-        "parameters": {
-            "a": 10
-        }
+        "function": "fn_substitute_string_with_regex"
     },
     {
         "prompt": "Substitute the word 'cat' with 'dog' in 'The cat sat on the mat with another cat'",
-        "name": "fn_substitute_string_with_regex",
-        "parameters": {
-            "source_string": "The cat sat on the mat with another cat",
-            "regex": "cat",
-            "replacement": "dog"
-        }
+        "function": "fn_substitute_string_with_regex"
     }
 ]

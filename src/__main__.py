@@ -1,4 +1,5 @@
 import sys
+import json
 import argparse
 from llm_sdk import Small_LLM_Model
 from .token import token_id_to_text
@@ -22,12 +23,18 @@ def main() -> int:
         model = Small_LLM_Model()
         vocab_path = model.get_path_to_vocab_file()
         table = token_id_to_text(vocab_path)
-
+        res = []
         for p in user_prompts:
             function_name = choose_function(model, functions, p.prompt, table)
             print(f"Prompt: {p.prompt!r}")
             print(f"Function: {function_name}")
             print()
+            res.append({
+                "prompt": p.prompt,
+                "function": function_name
+            })
+        with open(args.output, "w", encoding="utf-8") as f:
+            json.dump(res, f, indent=4, ensure_ascii=False)
 
     except InputError as e:
         print(f"Error: {e}", file=sys.stderr)
