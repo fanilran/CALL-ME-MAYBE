@@ -1,5 +1,5 @@
 
-def main():
+def main() -> str:
     test = ["fanilo", "hery", "aina"]
     return "\n".join(test)
 

@@ -2,7 +2,7 @@ import sys
 import argparse
 from llm_sdk import Small_LLM_Model
 from .token import token_id_to_text
-from .choose import choose_function
+from .pipeline import choose_function
 from .parse import parse_functions, parse_prompts, InputError
 
 
