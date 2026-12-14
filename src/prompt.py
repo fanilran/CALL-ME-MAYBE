@@ -42,7 +42,6 @@ def build_prompt_param(
             f"Description: {functions.parameters}",
             "",
             f"Request: {user_prompt}",
-            "Argument: {"
         ]
     )
 

@@ -5,6 +5,7 @@ from llm_sdk import Small_LLM_Model
 from .token import token_id_to_text
 from .pipeline import choose_function
 from .parse import parse_functions, parse_prompts, InputError
+from .prompt import build_prompt_param
 
 
 def main() -> int:
@@ -30,7 +31,7 @@ def main() -> int:
                 if fn.name == function_name:
                     f = fn
                     break
-            print(f.parameters)
+            print(build_prompt_param(f, p.prompt))
             res.append({
                 "prompt": p.prompt,
                 "function": function_name
