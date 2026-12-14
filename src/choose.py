@@ -1,6 +1,7 @@
 import numpy as np
 from llm_sdk import Small_LLM_Model
 from .model import FunctionDef
+from .parse import InputError
 from .prompt import build_prompt
 
 def choose_function(
@@ -31,10 +32,12 @@ def choose_function(
 
             for name in function_names:
                 if name.startswith(candidate):
-                    mask[token_id] = 0
+                    mask[token_id] = 0.0
                     break
 
         scores = logits + mask
+        if np.all(np.isneginf(scores)):
+            raise InputError("No tokens are allowed.")
         best_token = int(np.argmax(scores))
 
         ids.append(best_token)
