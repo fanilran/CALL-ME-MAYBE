@@ -26,9 +26,11 @@ def main() -> int:
         res = []
         for p in user_prompts:
             function_name = choose_function(model, functions, p.prompt, table)
-            print(f"Prompt: {p.prompt!r}")
-            print(f"Function: {function_name}")
-            print()
+            for fn in functions:
+                if fn.name == function_name:
+                    f = fn
+                    break
+            print(f.parameters)
             res.append({
                 "prompt": p.prompt,
                 "function": function_name
