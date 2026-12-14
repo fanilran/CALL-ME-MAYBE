@@ -17,3 +17,29 @@ def build_prompt(
         ["", f'User request: {user_prompt}']
     )
     return "\n".join(prompt)
+
+
+def build_arguments_prompt(
+    function: FunctionDef,
+    user_prompt: str
+) -> str:
+
+    prompt = [
+        "You extract arguments for a function.",
+        "",
+        f"Function: {function.name}",
+        f"Description: {function.description}",
+        "Required parameters:"
+    ]
+
+    for name, spec in function.parameters.items():
+        prompt.append(f"- {name}: {spec.type}")
+
+    prompt.extend([
+        "",
+        f"User request: {user_prompt}",
+        "",
+        "Return only the arguments in JSON format."
+    ])
+
+    return "\n".join(prompt)

@@ -24,8 +24,14 @@ def main() -> int:
         table = token_id_to_text(vocab_path)
 
         for p in user_prompts:
-            name = choose_function(model, functions, p.prompt, table)
-            print(f"Prompt: {p.prompt!r} ==> {name}")
+            function_name = choose_function(model, functions, p.prompt, table)
+            selected_function = None
+
+            for function in functions:
+                if function.name == function_name:
+                    selected_function = function
+                    print(selected_function.parameters)
+            # print(f"Prompt: {p.prompt!r} ==> {name}")
 
     except InputError as e:
         print(f"Error: {e}", file=sys.stderr)
