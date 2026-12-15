@@ -5,6 +5,29 @@ from .parse import InputError
 from .prompt import build_prompt_funct
 
 
+def get_allowed_tokens(
+        function_names: list[str],
+        table: dict[int, str],
+        generated: str
+) -> list[int]:
+    """Retourne les ids des tokens qui prolongent `generated`
+    vers un nom de fonction valide."""
+    allowed = []
+
+    for token_id, token in table.items():
+        if token == "":
+            continue
+
+        candidate = generated + token
+
+        for name in function_names:
+            if name.startswith(candidate):
+                allowed.append(token_id)
+                break
+
+    return allowed
+
+
 def choose_function(
         model: Small_LLM_Model,
         functions: list[FunctionDef],
@@ -23,23 +46,14 @@ def choose_function(
             model.get_logits_from_input_ids(ids), dtype=float
         )
 
-        mask = np.full(len(logits), -np.inf)
-
-        for token_id, token in table.items():
-            if token == "":
-                continue
-
-            candidate = generated + token
-
-            for name in function_names:
-                if name.startswith(candidate):
-                    mask[token_id] = 0.0
-                    break
-
-        scores = logits + mask
-        if np.all(np.isneginf(scores)):
+        allowed = get_allowed_tokens(function_names, table, generated)
+        if not allowed:
             raise InputError("No tokens are allowed.")
-        best_token = int(np.argmax(scores))
+
+        mask = np.full(len(logits), -np.inf)
+        mask[allowed] = 0.0
+
+        best_token = int(np.argmax(logits + mask))
 
         ids.append(best_token)
         generated += table[best_token]
