@@ -34,15 +34,17 @@ def build_prompt_param(
         user_prompt: str
 ) -> str:
     prompt = [
-        "Extract the arguments from the request as JSON.",
+        "Extract the arguments from the user request.",
+        "Return only one valid JSON object.",
+        "Do not include explanations or Markdown.",
+        "Use the parameter names defined below.",
+        "",
+        f"Function: {functions.name}",
+        f"Parameters: {functions.parameters}",
+        "",
+        f"Request: {user_prompt}",
+        "",
+        "JSON:"
     ]
-    prompt.extend(
-        [
-            f"Function: {functions.name}",
-            f"Description: {functions.parameters}",
-            "",
-            f"Request: {user_prompt}",
-        ]
-    )
 
     return "\n".join(prompt)

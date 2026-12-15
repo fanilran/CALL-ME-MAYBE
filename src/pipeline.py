@@ -1,8 +1,10 @@
 import numpy as np
+from typing import Any
+import json
 from llm_sdk import Small_LLM_Model
 from .model import FunctionDef
 from .parse import InputError
-from .prompt import build_prompt_funct
+from .prompt import build_prompt_funct, build_prompt_param
 
 
 def get_allowed_tokens(
@@ -10,8 +12,6 @@ def get_allowed_tokens(
         table: dict[int, str],
         generated: str
 ) -> list[int]:
-    """Retourne les ids des tokens qui prolongent `generated`
-    vers un nom de fonction valide."""
     allowed = []
 
     for token_id, token in table.items():
@@ -59,3 +59,37 @@ def choose_function(
         generated += table[best_token]
 
     return generated
+
+
+def generate_argument(
+        model: Small_LLM_Model,
+        functions: FunctionDef,
+        user_prompt: str,
+        table: dict[int, str]
+) -> Any:
+    prompt = build_prompt_param(functions, user_prompt)
+    ids = model.encode(prompt)[0].tolist()
+    generate_ids = []
+    MAX_TOKEN = 100
+
+    for _ in range(MAX_TOKEN):
+        logits = np.array(
+            model.get_logits_from_input_ids(ids + generate_ids),
+            dtype=float
+        )
+        best = int(np.argmax(logits))
+        generate_ids.append(best)
+        generated_text = model.decode(generate_ids)
+        expected_params = list(functions.parameters.keys())
+
+        try:
+            arguments = json.loads(generated_text)
+
+            if isinstance(arguments, dict):
+                if all(param in arguments for param in expected_params):
+                    break
+
+        except json.JSONDecodeError:
+            pass
+
+    return arguments
