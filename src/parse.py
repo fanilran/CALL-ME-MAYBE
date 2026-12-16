@@ -1,3 +1,4 @@
+"""Read and validate the JSON input files."""
 import json
 from typing import Any
 from pathlib import Path
@@ -6,10 +7,14 @@ from .model import FunctionDef, Prompt
 
 
 class InputError(Exception):
-    ...
+    """Error raised when an input file is missing or invalid."""
 
 
 def read_file(path: Path) -> Any:
+    """Load a JSON file and return its content.
+
+    Raise InputError if the file is missing, unreadable or invalid JSON.
+    """
     try:
         with open(path, "r", encoding="utf-8") as f:
             return json.load(f)
@@ -24,6 +29,7 @@ def read_file(path: Path) -> Any:
 
 
 def parse_functions(path: Path) -> list[FunctionDef]:
+    """Load and validate the function definitions of a JSON file."""
     data = read_file(path)
     try:
         return TypeAdapter(list[FunctionDef]).validate_python(data)
@@ -32,6 +38,7 @@ def parse_functions(path: Path) -> list[FunctionDef]:
 
 
 def parse_prompts(path: Path) -> list[Prompt]:
+    """Load and validate the user prompts of a JSON file."""
     data = read_file(path)
     try:
         return TypeAdapter(list[Prompt]).validate_python(data)

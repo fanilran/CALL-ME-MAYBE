@@ -1,3 +1,4 @@
+"""Command-line entry point: run the function-calling pipeline."""
 import sys
 import json
 import argparse
@@ -11,6 +12,10 @@ from .model import FunctionCall
 
 
 def main() -> int:
+    """Read the inputs, call the model and write the results as JSON.
+
+    Return 0 on success and 1 when an input or output error occurs.
+    """
     parser = argparse.ArgumentParser()
     parser.add_argument("--functions_definition", type=Path,
                         default=Path("data/input/functions_definition.json"))

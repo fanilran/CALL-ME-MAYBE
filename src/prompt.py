@@ -1,3 +1,4 @@
+"""Build the prompts sent to the model."""
 from .model import FunctionDef
 
 
@@ -5,7 +6,7 @@ def build_prompt_funct(
         functions: list[FunctionDef],
         user_prompt: str
 ) -> str:
-
+    """Build the prompt asking the model to pick a function by name."""
     prompt = [
         "Pick the one function that matches the user's intent.",
         "Answer with its exact name only.",
@@ -62,11 +63,16 @@ EXAMPLES = [
 
 
 def _norm(type_name: str) -> str:
+    """Return a canonical type name.
+
+    'integer' becomes 'int' and 'float' becomes 'number'.
+    """
     t = type_name.lower()
     return {"integer": "int", "float": "number"}.get(t, t)
 
 
 def _params_line(params: dict[str, str]) -> str:
+    """Format parameters as 'name (type)' separated by commas."""
     return ", ".join(f"{n} ({t})" for n, t in params.items())
 
 
@@ -74,6 +80,10 @@ def build_prompt_param(
         function: FunctionDef,
         user_prompt: str
 ) -> str:
+    """Build the prompt asking the model to extract a function's arguments.
+
+    Few-shot examples whose parameter types match the function are used.
+    """
     real = {n: s.type for n, s in function.parameters.items()}
     real_types = [_norm(t) for t in real.values()]
     chosen = [e for e in EXAMPLES

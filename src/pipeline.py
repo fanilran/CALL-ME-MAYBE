@@ -1,3 +1,4 @@
+"""Constrained decoding: choose a function and generate its arguments."""
 import re
 import numpy as np
 from typing import Any
@@ -27,6 +28,7 @@ _STRING: dict[int, tuple[np.ndarray, np.ndarray]] = {}
 
 
 def _non_empty(table: dict[int, str]) -> list[tuple[int, str]]:
+    """Return the cached (id, text) pairs of the non-empty tokens."""
     key = id(table)
     if key not in _NON_EMPTY:
         _NON_EMPTY[key] = [(i, t) for i, t in table.items() if t]
@@ -34,6 +36,7 @@ def _non_empty(table: dict[int, str]) -> list[tuple[int, str]]:
 
 
 def _digit_tokens(table: dict[int, str]) -> list[tuple[int, str]]:
+    """Return the cached tokens made of digits, dots and dashes only."""
     key = id(table)
     if key not in _DIGITS:
         _DIGITS[key] = [(i, t) for i, t in _non_empty(table)
@@ -42,6 +45,7 @@ def _digit_tokens(table: dict[int, str]) -> list[tuple[int, str]]:
 
 
 def _stop_ids(table: dict[int, str], stop_text: str) -> list[int]:
+    """Return the cached ids of the tokens starting with stop_text."""
     key = (stop_text, id(table))
     if key not in _STOP:
         _STOP[key] = [i for i, t in _non_empty(table) if t[0] == stop_text]
@@ -68,6 +72,7 @@ def get_allowed_tokens(
         table: dict[int, str],
         generated: str
 ) -> list[int]:
+    """Return the ids of tokens keeping generated a prefix of a name."""
     allowed = []
     for token_id, token in _non_empty(table):
         candidate = generated + token
@@ -84,7 +89,10 @@ def choose_function(
         user_prompt: str,
         table: dict[int, str]
 ) -> str:
+    """Pick a function name token by token, constrained to valid names.
 
+    Only tokens that keep the output a prefix of a function name are allowed.
+    """
     function_names = [f.name for f in functions]
     prompt = build_prompt_funct(functions, user_prompt)
     ids = model.encode(prompt)[0].tolist()
@@ -115,6 +123,7 @@ def choose_function(
 
 
 def is_int(param_type: str) -> bool:
+    """Tell whether a parameter type is an integer type."""
     return param_type in INT_TYPES
 
 
@@ -124,6 +133,10 @@ def get_allowed_number_tokens(
         generated: str,
         stop_ids: list[int]
 ) -> list[int]:
+    """Return the ids of tokens that can extend the number in progress.
+
+    Stop tokens are allowed once the number written so far is complete.
+    """
     partial = INT_PARTIAL if is_int(param_type) else NUM_PARTIAL
     full = INT_FULL if is_int(param_type) else NUM_FULL
     allowed = [i for i, t in _digit_tokens(table)
@@ -207,7 +220,7 @@ def generate_string(
 
 
 def fix_reversed(value: str, request: str) -> str:
-    """The small model sometimes reverses a copied value: put it back."""
+    """Put back a copied value that the small model reversed."""
     if len(value) > 1 and value not in request and value[::-1] in request:
         return value[::-1]
     return value
@@ -221,6 +234,7 @@ def fix_symbol(name: str, value: str) -> str:
 
 
 def regex_ok(pattern: str, source: str) -> bool:
+    """Tell whether the regex is valid and matches somewhere in source."""
     try:
         return re.search(pattern, source) is not None
     except re.error:
@@ -234,7 +248,7 @@ def fix_regex(
         pattern: str,
         source: str
 ) -> str:
-    """A regex that matches nothing is useless: retry starting with '['."""
+    """Retry a regex that matches nothing, forcing it to start with '['."""
     if regex_ok(pattern, source):
         return pattern
     start = ids + model.encode("[")[0].tolist()
@@ -249,6 +263,11 @@ def generate_argument(
         table: dict[int, str],
         request: str
 ) -> dict[str, Any]:
+    """Generate the arguments of the function call.
+
+    Each parameter is produced under constraint according to its type,
+    then fixed up (reversed values, symbols, useless regex).
+    """
     ids = model.encode(prompt + " {")[0].tolist()
     result: dict[str, Any] = {}
     names = list(function.parameters)
