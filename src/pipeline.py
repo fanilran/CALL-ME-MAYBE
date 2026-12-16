@@ -1,10 +1,63 @@
+import re
 import numpy as np
 from typing import Any
-import json
 from llm_sdk import Small_LLM_Model
 from .model import FunctionDef
 from .parse import InputError
-from .prompt import build_prompt_funct, build_prompt_param
+from .prompt import build_prompt_funct
+
+INT_TYPES = {"int", "integer"}
+NUMBER_TYPES = {"number", "float"}
+STRING_TYPES = {"string", "str"}
+INT_PARTIAL = re.compile(r"-?\d*")
+INT_FULL = re.compile(r"-?\d+")
+NUM_PARTIAL = re.compile(r"-?\d*\.?\d*")
+NUM_FULL = re.compile(r"-?\d+(\.\d+)?")
+MAX_STRING_TOKENS = 60
+NUMBER_LITERAL = re.compile(r"-?\d+(?:\.\d+)?")
+SYMBOLS = {
+    "asterisk": "*", "asterisks": "*", "star": "*", "stars": "*",
+    "dash": "-", "dashes": "-", "hyphen": "-", "hyphens": "-",
+    "underscore": "_", "underscores": "_",
+}
+
+
+_CACHE: dict[tuple[str, int], Any] = {}
+
+
+def _non_empty(table: dict[int, str]) -> list[tuple[int, str]]:
+    key = ("non_empty", id(table))
+    if key not in _CACHE:
+        _CACHE[key] = [(i, t) for i, t in table.items() if t]
+    return _CACHE[key]
+
+
+def _digit_tokens(table: dict[int, str]) -> list[tuple[int, str]]:
+    key = ("digits", id(table))
+    if key not in _CACHE:
+        _CACHE[key] = [(i, t) for i, t in _non_empty(table)
+                       if re.fullmatch(r"[0-9.\-]+", t)]
+    return _CACHE[key]
+
+
+def _stop_ids(table: dict[int, str], stop_text: str) -> list[int]:
+    key = ("stop" + stop_text, id(table))
+    if key not in _CACHE:
+        _CACHE[key] = [i for i, t in _non_empty(table) if t[0] == stop_text]
+    return _CACHE[key]
+
+
+def _string_tokens(table: dict[int, str]) -> tuple[Any, Any]:
+    """Tokens allowed in a JSON string, and tokens forbidden as first one."""
+    key = ("string", id(table))
+    if key not in _CACHE:
+        ok = [i for i, t in _non_empty(table)
+              if "\n" not in t and "\\" not in t]
+        bad = [i for i in ok
+               if table[i].startswith(('"', ","))
+               or (table[i].startswith(" ") and len(table[i]) > 1)]
+        _CACHE[key] = (np.array(ok), np.array(bad, dtype=int))
+    return _CACHE[key]
 
 
 def get_allowed_tokens(
@@ -13,18 +66,12 @@ def get_allowed_tokens(
         generated: str
 ) -> list[int]:
     allowed = []
-
-    for token_id, token in table.items():
-        if token == "":
-            continue
-
+    for token_id, token in _non_empty(table):
         candidate = generated + token
-
         for name in function_names:
             if name.startswith(candidate):
                 allowed.append(token_id)
                 break
-
     return allowed
 
 
@@ -41,6 +88,9 @@ def choose_function(
     generated = ""
 
     while generated not in function_names:
+        matches = [n for n in function_names if n.startswith(generated)]
+        if len(matches) == 1:
+            return matches[0]
 
         logits = np.array(
             model.get_logits_from_input_ids(ids), dtype=float
@@ -61,35 +111,174 @@ def choose_function(
     return generated
 
 
-def generate_argument(
-        model: Small_LLM_Model,
-        functions: FunctionDef,
-        user_prompt: str,
-        table: dict[int, str]
-) -> Any:
-    prompt = build_prompt_param(functions, user_prompt)
-    ids = model.encode(prompt)[0].tolist()
-    generate_ids = []
-    MAX_TOKEN = 100
+def is_int(param_type: str) -> bool:
+    return param_type in INT_TYPES
 
-    for _ in range(MAX_TOKEN):
+
+def get_allowed_number_tokens(
+        table: dict[int, str],
+        param_type: str,
+        generated: str,
+        stop_ids: list[int]
+) -> list[int]:
+    partial = INT_PARTIAL if is_int(param_type) else NUM_PARTIAL
+    full = INT_FULL if is_int(param_type) else NUM_FULL
+    allowed = [i for i, t in _digit_tokens(table)
+               if partial.fullmatch(generated + t)]
+    if full.fullmatch(generated):
+        allowed.extend(stop_ids)
+    return allowed
+
+
+def generate_number(
+        model: Any,
+        ids: list[int],
+        table: dict[int, str],
+        param_type: str,
+        stop_text: str,
+        choices: list[str] | None = None
+) -> int | float:
+    """Generate a number. Appends its tokens to ids.
+
+    With choices, only a number written in that list can be produced.
+    """
+    stop_ids = _stop_ids(table, stop_text)
+    stop_set = set(stop_ids)
+    generated = ""
+    for _ in range(20):
+        logits = np.array(model.get_logits_from_input_ids(ids), dtype=float)
+        allowed = get_allowed_number_tokens(
+            table, param_type, generated, stop_ids)
+        if choices:
+            narrowed = []
+            for i in allowed:
+                if i in stop_set:
+                    if generated in choices:
+                        narrowed.append(i)
+                elif any(c.startswith(generated + table[i])
+                         for c in choices):
+                    narrowed.append(i)
+            allowed = narrowed or allowed
+        if not allowed:
+            raise InputError("No tokens are allowed.")
+        mask = np.full(len(logits), -np.inf)
+        mask[allowed] = 0.0
+        best = int(np.argmax(logits + mask))
+        if best in stop_set:
+            break
+        ids.append(best)
+        generated += table[best]
+
+    full = INT_FULL if is_int(param_type) else NUM_FULL
+    if not full.fullmatch(generated):
+        raise InputError(f"Invalid {param_type}: {generated!r}")
+    if is_int(param_type):
+        return int(generated)
+    return float(generated)
+
+
+def generate_string(
+        model: Any,
+        ids: list[int],
+        table: dict[int, str],
+        max_tokens: int = MAX_STRING_TOKENS
+) -> str:
+    """Generate the content of a JSON string. Does not modify ids."""
+    ok, bad = _string_tokens(table)
+    gen: list[int] = []
+    generated = ""
+    for _ in range(max_tokens):
         logits = np.array(
-            model.get_logits_from_input_ids(ids + generate_ids),
-            dtype=float
-        )
-        best = int(np.argmax(logits))
-        generate_ids.append(best)
-        generated_text = model.decode(generate_ids)
-        expected_params = list(functions.parameters.keys())
+            model.get_logits_from_input_ids(ids + gen), dtype=float)
+        mask = np.full(len(logits), -np.inf)
+        mask[ok] = 0.0
+        if not generated:
+            mask[bad] = -np.inf
+        best = int(np.argmax(logits + mask))
+        piece = table[best]
+        if '"' in piece:
+            return generated + piece.split('"')[0]
+        gen.append(best)
+        generated += piece
+    return generated
 
-        try:
-            arguments = json.loads(generated_text)
 
-            if isinstance(arguments, dict):
-                if all(param in arguments for param in expected_params):
-                    break
+def fix_reversed(value: str, request: str) -> str:
+    """The small model sometimes reverses a copied value: put it back."""
+    if len(value) > 1 and value not in request and value[::-1] in request:
+        return value[::-1]
+    return value
 
-        except json.JSONDecodeError:
-            pass
 
-    return arguments
+def fix_symbol(name: str, value: str) -> str:
+    """'asterisks' as a replacement means the symbol '*'."""
+    if "replace" in name.lower():
+        return SYMBOLS.get(value.strip().lower(), value)
+    return value
+
+
+def regex_ok(pattern: str, source: str) -> bool:
+    try:
+        return re.search(pattern, source) is not None
+    except re.error:
+        return False
+
+
+def fix_regex(
+        model: Any,
+        ids: list[int],
+        table: dict[int, str],
+        pattern: str,
+        source: str
+) -> str:
+    """A regex that matches nothing is useless: retry starting with '['."""
+    if regex_ok(pattern, source):
+        return pattern
+    start = ids + model.encode("[")[0].tolist()
+    retry = "[" + generate_string(model, start, table)
+    return retry if regex_ok(retry, source) else pattern
+
+
+def generate_argument(
+        model: Any,
+        function: Any,
+        prompt: str,
+        table: dict[int, str],
+        request: str
+) -> dict[str, Any]:
+    ids = model.encode(prompt + " {")[0].tolist()
+    result: dict[str, Any] = {}
+    names = list(function.parameters)
+    for i, name in enumerate(names):
+        param_type = function.parameters[name].type
+        is_last = i == len(names) - 1
+        is_string = param_type in STRING_TYPES
+        start = f'"{name}": ' + ('"' if is_string else "")
+        ids += model.encode(start)[0].tolist()
+        if is_string:
+            raw = fix_reversed(generate_string(model, ids, table), request)
+            if "regex" in name.lower() or "pattern" in name.lower():
+                source = next((v for v in result.values()
+                               if isinstance(v, str)), None)
+                if source is not None:
+                    raw = fix_regex(model, ids, table, raw, source)
+            raw = fix_symbol(name, raw)
+            result[name] = raw
+            if raw:
+                ids += model.encode(raw)[0].tolist()
+            end = '"'
+        elif param_type in INT_TYPES | NUMBER_TYPES:
+            stop = "}" if is_last else ","
+            base = list(ids)
+            value = generate_number(model, ids, table, param_type, stop)
+            literals = NUMBER_LITERAL.findall(request)
+            if literals and float(value) not in {float(x) for x in literals}:
+                ids[:] = base
+                value = generate_number(
+                    model, ids, table, param_type, stop, literals)
+            result[name] = value
+            end = ""
+        else:
+            raise InputError(f"Unsupported type: {param_type}")
+        ids += model.encode(end + ("}" if is_last else ", "))[0].tolist()
+    return result
