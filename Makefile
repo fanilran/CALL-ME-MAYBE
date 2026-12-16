@@ -1,3 +1,5 @@
+export MYPYPATH := llm_sdk
+
 install:
 	@printf "Install all dependencies\n"
 	@uv sync
@@ -17,10 +19,10 @@ clean:
 
 lint:
 	@uv run flake8 . --exclude=.venv,llm_sdk,__pycache__
-	@uv run mypy src --warn-return-any --warn-unused-ignores --ignore-missing-imports --disallow-untyped-defs --check-untyped-defs
+	@uv run mypy src --follow-imports=silent --warn-return-any --warn-unused-ignores --ignore-missing-imports --disallow-untyped-defs --check-untyped-defs
 
 lint-strict:
 	@uv run flake8 . --exclude=.venv,llm_sdk,__pycache__
-	@uv run mypy src --strict
+	@uv run mypy src --strict --follow-imports=silent
 
 .PHONY: install add-sdk run debug clean lint lint-strict

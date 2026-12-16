@@ -20,44 +20,47 @@ SYMBOLS = {
     "dash": "-", "dashes": "-", "hyphen": "-", "hyphens": "-",
     "underscore": "_", "underscores": "_",
 }
-
-
-_CACHE: dict[tuple[str, int], Any] = {}
+_NON_EMPTY: dict[int, list[tuple[int, str]]] = {}
+_DIGITS: dict[int, list[tuple[int, str]]] = {}
+_STOP: dict[tuple[str, int], list[int]] = {}
+_STRING: dict[int, tuple[np.ndarray, np.ndarray]] = {}
 
 
 def _non_empty(table: dict[int, str]) -> list[tuple[int, str]]:
-    key = ("non_empty", id(table))
-    if key not in _CACHE:
-        _CACHE[key] = [(i, t) for i, t in table.items() if t]
-    return _CACHE[key]
+    key = id(table)
+    if key not in _NON_EMPTY:
+        _NON_EMPTY[key] = [(i, t) for i, t in table.items() if t]
+    return _NON_EMPTY[key]
 
 
 def _digit_tokens(table: dict[int, str]) -> list[tuple[int, str]]:
-    key = ("digits", id(table))
-    if key not in _CACHE:
-        _CACHE[key] = [(i, t) for i, t in _non_empty(table)
-                       if re.fullmatch(r"[0-9.\-]+", t)]
-    return _CACHE[key]
+    key = id(table)
+    if key not in _DIGITS:
+        _DIGITS[key] = [(i, t) for i, t in _non_empty(table)
+                        if re.fullmatch(r"[0-9.\-]+", t)]
+    return _DIGITS[key]
 
 
 def _stop_ids(table: dict[int, str], stop_text: str) -> list[int]:
-    key = ("stop" + stop_text, id(table))
-    if key not in _CACHE:
-        _CACHE[key] = [i for i, t in _non_empty(table) if t[0] == stop_text]
-    return _CACHE[key]
+    key = (stop_text, id(table))
+    if key not in _STOP:
+        _STOP[key] = [i for i, t in _non_empty(table) if t[0] == stop_text]
+    return _STOP[key]
 
 
-def _string_tokens(table: dict[int, str]) -> tuple[Any, Any]:
+def _string_tokens(
+    table: dict[int, str],
+) -> tuple[np.ndarray, np.ndarray]:
     """Tokens allowed in a JSON string, and tokens forbidden as first one."""
-    key = ("string", id(table))
-    if key not in _CACHE:
+    key = id(table)
+    if key not in _STRING:
         ok = [i for i, t in _non_empty(table)
               if "\n" not in t and "\\" not in t]
         bad = [i for i in ok
                if table[i].startswith(('"', ","))
                or (table[i].startswith(" ") and len(table[i]) > 1)]
-        _CACHE[key] = (np.array(ok), np.array(bad, dtype=int))
-    return _CACHE[key]
+        _STRING[key] = (np.array(ok), np.array(bad, dtype=int))
+    return _STRING[key]
 
 
 def get_allowed_tokens(
