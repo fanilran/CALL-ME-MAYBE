@@ -10,6 +10,11 @@ class InputError(Exception):
     """Error raised when an input file is missing or invalid."""
 
 
+def first_line(error: ValidationError) -> str:
+    """Return only the summary line of a validation error."""
+    return str(error).splitlines()[0]
+
+
 def read_file(path: Path) -> Any:
     """Load a JSON file and return its content.
 
@@ -34,7 +39,9 @@ def parse_functions(path: Path) -> list[FunctionDef]:
     try:
         return TypeAdapter(list[FunctionDef]).validate_python(data)
     except ValidationError as e:
-        raise InputError(f"Invalid structure in {path}:\n{e}") from None
+        raise InputError(
+            f"Invalid structure in {path}:\n{first_line(e)}"
+        ) from None
 
 
 def parse_prompts(path: Path) -> list[Prompt]:
@@ -43,4 +50,6 @@ def parse_prompts(path: Path) -> list[Prompt]:
     try:
         return TypeAdapter(list[Prompt]).validate_python(data)
     except ValidationError as e:
-        raise InputError(f"Invalid structure in {path}:\n{e}") from None
+        raise InputError(
+            f"Invalid structure in {path}:\n{first_line(e)}"
+        ) from None

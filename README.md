@@ -21,6 +21,30 @@ A small model is unreliable at writing JSON on its own, so the program uses **co
 - The `llm_sdk/` package at the root of the repository
 - An internet connection on the first run, to download the model
 
+### Setup on 42 computers (disk quota)
+
+Dependencies and model weights can exceed the home directory quota. Before installing, add these lines to your `~/.zshrc` to store them in `goinfre`:
+
+```bash
+export UV_CACHE_DIR="$HOME/goinfre/uv_cache"
+export UV_PROJECT_ENVIRONMENT="$HOME/goinfre/call-me-maybe-venv"
+export HF_HOME="$HOME/goinfre/huggingface"
+export UV_LINK_MODE=copy
+```
+
+Then reload the shell:
+
+```bash
+source ~/.zshrc
+```
+
+- `UV_CACHE_DIR`: uv download cache.
+- `UV_PROJECT_ENVIRONMENT`: location of the virtual environment (instead of `.venv`). It applies to every uv project opened from this shell.
+- `HF_HOME`: Hugging Face cache, including the model weights.
+- `UV_LINK_MODE=copy`: copies files instead of linking them, which avoids link warnings.
+
+`goinfre` is local to each machine and may be wiped. On another computer, install the dependencies again.
+
 ### Installation
 
 ```bash
@@ -170,4 +194,4 @@ Static checks are run with `make lint`.
 
 ### Use of AI
 
-AI (Claude) was used to draft this README from the subject and the source code.
+For this project, AI assistance covered documentation (this README) and help with type-checking errors and testing.

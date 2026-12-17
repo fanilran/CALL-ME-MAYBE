@@ -5,13 +5,10 @@ install:
 	@uv sync
 
 run: install
-	@PYTHONDONTWRITEBYTECODE=1 uv run python -m src
+	@trap 'exit 0' INT; PYTHONDONTWRITEBYTECODE=1 uv run python -m src || true
 
 debug:
 	@PYTHONDONTWRITEBYTECODE=1 uv run python -m pdb -m src
-
-add-llm_sdk:
-	uv add ./llm_sdk
 
 clean:
 	@printf "Remove: __pycache__, .mypy_cache ...\n"

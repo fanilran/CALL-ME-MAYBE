@@ -6,6 +6,7 @@ from typing import Any
 from llm_sdk import Small_LLM_Model
 from .model import FunctionDef
 from .parse import InputError
+from numpy.typing import NDArray
 from .prompt import build_prompt_funct
 from .json_decode import JSON_TYPES, generate_json
 
@@ -26,7 +27,7 @@ SYMBOLS = {
 _NON_EMPTY: dict[int, list[tuple[int, str]]] = {}
 _DIGITS: dict[int, list[tuple[int, str]]] = {}
 _STOP: dict[tuple[str, int], list[int]] = {}
-_STRING: dict[int, tuple[np.ndarray, np.ndarray]] = {}
+_STRING: dict[int, tuple[NDArray[np.int_], NDArray[np.int_]]] = {}
 
 
 def _non_empty(table: dict[int, str]) -> list[tuple[int, str]]:
@@ -56,7 +57,7 @@ def _stop_ids(table: dict[int, str], stop_text: str) -> list[int]:
 
 def _string_tokens(
     table: dict[int, str],
-) -> tuple[np.ndarray, np.ndarray]:
+) -> tuple[NDArray[np.int_], NDArray[np.int_]]:
     """Tokens allowed in a JSON string, and tokens forbidden as first one."""
     key = id(table)
     if key not in _STRING:
