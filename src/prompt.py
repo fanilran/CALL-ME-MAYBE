@@ -59,6 +59,10 @@ EXAMPLES = [
      "Replace all vowels in 'moon' with dots",
      '{"source_string": "moon", "regex": "[aeiouAEIOU]", '
      '"replacement": "."}'),
+    ("fn_add",
+     {"a": "number", "b": "number"},
+     "What is the sum of -4 and 9?",
+     '{"a": -4, "b": 9}'),
 ]
 
 

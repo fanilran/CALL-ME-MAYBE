@@ -233,6 +233,20 @@ def fix_symbol(name: str, value: str) -> str:
     return value
 
 
+def fix_sign(value: int | float, literals: list[str]) -> str | None:
+    """Return the negative number of the request that lost its '-'.
+
+    The small model often writes 2 for -2. If a negative number of the
+    request is exactly -value, return it as written, else None.
+    """
+    if value <= 0:
+        return None
+    for lit in literals:
+        if lit.startswith("-") and float(lit) == -float(value):
+            return lit
+    return None
+
+
 def regex_ok(pattern: str, source: str) -> bool:
     """Tell whether the regex is valid and matches somewhere in source."""
     try:
@@ -271,6 +285,9 @@ def generate_argument(
     ids = model.encode(prompt + " {")[0].tolist()
     result: dict[str, Any] = {}
     names = list(function.parameters)
+    literals = NUMBER_LITERAL.findall(request)
+    numeric = [n for n in names
+               if function.parameters[n].type in INT_TYPES | NUMBER_TYPES]
     for i, name in enumerate(names):
         param_type = function.parameters[name].type
         is_last = i == len(names) - 1
@@ -292,12 +309,21 @@ def generate_argument(
         elif param_type in INT_TYPES | NUMBER_TYPES:
             stop = "}" if is_last else ","
             base = list(ids)
-            value = generate_number(model, ids, table, param_type, stop)
-            literals = NUMBER_LITERAL.findall(request)
+            expected = (literals[numeric.index(name)]
+                        if len(literals) == len(numeric) else None)
+            value = generate_number(
+                model, ids, table, param_type, stop,
+                [expected] if expected else None)
             if literals and float(value) not in {float(x) for x in literals}:
+                signed = fix_sign(value, literals)
                 ids[:] = base
-                value = generate_number(
-                    model, ids, table, param_type, stop, literals)
+                if signed is not None:
+                    ids += model.encode(signed)[0].tolist()
+                    value = (int(float(signed)) if param_type in INT_TYPES
+                             else float(signed))
+                else:
+                    value = generate_number(
+                        model, ids, table, param_type, stop, literals)
             result[name] = value
             end = ""
         else:
