@@ -1,8 +1,6 @@
 """Command-line entry point: run the function-calling pipeline."""
 import sys
 import json
-import time
-import shutil
 import argparse
 from pathlib import Path
 from typing import TextIO
