@@ -1,5 +1,5 @@
 """Build the prompts sent to the model."""
-from .model import FunctionDef
+from .model import FunctionDef, TypeSpec
 
 
 def build_prompt_funct(
@@ -63,6 +63,18 @@ EXAMPLES = [
      {"a": "number", "b": "number"},
      "What is the sum of -4 and 9?",
      '{"a": -4, "b": 9}'),
+    ("fn_set_light",
+     {"enabled": "boolean"},
+     "Turn the light off",
+     '{"enabled": false}'),
+    ("fn_sum_list",
+     {"numbers": "array"},
+     "Add up 4, 8 and 15",
+     '{"numbers": [4, 8, 15]}'),
+    ("fn_create_user",
+     {"user": "object"},
+     "Create a user named Bob who is 30",
+     '{"user": {"name": "Bob", "age": 30}}'),
 ]
 
 
@@ -72,12 +84,23 @@ def _norm(type_name: str) -> str:
     'integer' becomes 'int' and 'float' becomes 'number'.
     """
     t = type_name.lower()
-    return {"integer": "int", "float": "number"}.get(t, t)
+    return {"integer": "int", "float": "number", "bool": "boolean"}.get(t, t)
 
 
 def _params_line(params: dict[str, str]) -> str:
     """Format parameters as 'name (type)' separated by commas."""
     return ", ".join(f"{n} ({t})" for n, t in params.items())
+
+
+def _describe(spec: TypeSpec) -> str:
+    """Describe a type, with its items or properties when declared."""
+    if spec.items:
+        return f"{spec.type} of {_describe(spec.items)}"
+    if spec.properties:
+        fields = ", ".join(f"{n}: {_describe(s)}"
+                           for n, s in spec.properties.items())
+        return f"{spec.type} with {fields}"
+    return spec.type
 
 
 def build_prompt_param(
@@ -93,7 +116,10 @@ def build_prompt_param(
     chosen = [e for e in EXAMPLES
               if [_norm(t) for t in e[1].values()] == real_types]
     if not chosen:
-        chosen = EXAMPLES[:2]
+        extra = {"boolean", "array", "object"} & set(real_types)
+        chosen = EXAMPLES[:2] + [
+            e for e in EXAMPLES if extra & set(e[1].values())]
+    described = {n: _describe(s) for n, s in function.parameters.items()}
 
     lines = [
         "Extract the arguments of a function call from the request.",
@@ -115,7 +141,7 @@ def build_prompt_param(
         ]
     lines += [
         f"Function: {function.name}",
-        f"Parameters: {_params_line(real)}",
+        f"Parameters: {_params_line(described)}",
         f"Request: {user_prompt}",
         "JSON:",
     ]

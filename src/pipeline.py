@@ -1,11 +1,13 @@
 """Constrained decoding: choose a function and generate its arguments."""
 import re
+import json
 import numpy as np
 from typing import Any
 from llm_sdk import Small_LLM_Model
 from .model import FunctionDef
 from .parse import InputError
 from .prompt import build_prompt_funct
+from .json_decode import JSON_TYPES, generate_json
 
 INT_TYPES = {"int", "integer"}
 NUMBER_TYPES = {"number", "float"}
@@ -325,6 +327,11 @@ def generate_argument(
                     value = generate_number(
                         model, ids, table, param_type, stop, literals)
             result[name] = value
+            end = ""
+        elif param_type in JSON_TYPES:
+            text = generate_json(model, ids, table, function.parameters[name])
+            result[name] = json.loads(text)
+            ids += model.encode(text)[0].tolist()
             end = ""
         else:
             raise InputError(f"Unsupported type: {param_type}")

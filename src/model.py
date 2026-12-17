@@ -7,6 +7,8 @@ class TypeSpec(BaseModel):
     """Type of a parameter or of a return value."""
 
     type: str
+    items: "TypeSpec | None" = None
+    properties: "dict[str, TypeSpec] | None" = None
 
 
 class FunctionDef(BaseModel):
