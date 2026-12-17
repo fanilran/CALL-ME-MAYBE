@@ -44,11 +44,9 @@ def animated_banner(delay: float = 1.0) -> Iterator[None]:
         while not stop.wait(delay):
             i += 1
             color = COLORS[i % len(COLORS)]
-            # save the cursor, draw the title, restore the cursor
             sys.stdout.write(f"\0337{_frame(lines, color)}\0338")
             sys.stdout.flush()
 
-    # clear, draw, then keep scrolling below the title
     sys.stdout.write(
         f"\033[2J{_frame(lines, COLORS[0])}\033[{top}r\033[{top};1H")
     sys.stdout.flush()

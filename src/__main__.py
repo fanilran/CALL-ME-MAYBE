@@ -7,15 +7,6 @@ from typing import TextIO
 from .banner import animated_banner
 
 
-BANNER = r"""
-  ____    _    _     _       __  __ _____   __  __    _ __   ______  _____
- / ___|  / \  | |   | |     |  \/  | ____| |  \/  |  / \\ \ / / __ )| ____|
-| |     / _ \ | |   | |     | |\/| |  _|   | |\/| | / _ \\ V /|  _ \|  _|
-| |___ / ___ \| |___| |___  | |  | | |___  | |  | |/ ___ \| | | |_) | |___
- \____/_/   \_\_____|_____| |_|  |_|_____| |_|  |_/_/   \_\_| |____/|_____|
-"""
-
-
 def color(text: str, code: str, stream: TextIO | None = None) -> str:
     """Wrap text in an ANSI color, only when the stream is a terminal."""
     if not (stream or sys.stdout).isatty():
